@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Analyzer Pro</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Reliable PDF parsing (PDF.js) and PDF export (jsPDF) via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">AI</div>
+        <div>
+          <h1 class="brand-title">ResumeAI</h1>
+          <p class="brand-sub">Career Intelligence</p>
+        </div>
+        <button type="button" id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-section="dashboard">
+          <span class="nav-icon" aria-hidden="true">📊</span><span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-section="analyzer">
+          <span class="nav-icon" aria-hidden="true">📄</span><span>Resume Analyzer</span>
+        </button>
+        <button type="button" class="nav-item" data-section="ats">
+          <span class="nav-icon" aria-hidden="true">🎯</span><span>ATS Score</span>
+        </button>
+        <button type="button" class="nav-item" data-section="skills">
+          <span class="nav-icon" aria-hidden="true">🧩</span><span>Skills Analysis</span>
+        </button>
+        <button type="button" class="nav-item" data-section="jobs">
+          <span class="nav-icon" aria-hidden="true">💼</span><span>Job Recommendations</span>
+        </button>
+        <button type="button" class="nav-item" data-section="rewriter">
+          <span class="nav-icon" aria-hidden="true">✍️</span><span>AI Resume Rewriter</span>
+        </button>
+        <button type="button" class="nav-item" data-section="interview">
+          <span class="nav-icon" aria-hidden="true">🎤</span><span>Interview Preparation</span>
+        </button>
+        <button type="button" class="nav-item" data-section="comparison">
+          <span class="nav-icon" aria-hidden="true">⚖️</span><span>Resume Comparison</span>
+        </button>
+        <button type="button" class="nav-item" data-section="tracker">
+          <span class="nav-icon" aria-hidden="true">📌</span><span>Job Tracker</span>
+        </button>
+        <button type="button" class="nav-item" data-section="history">
+          <span class="nav-icon" aria-hidden="true">🕘</span><span>Analysis History</span>
+        </button>
+        <button type="button" class="nav-item" data-section="settings">
+          <span class="nav-icon" aria-hidden="true">⚙️</span><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="engineModePill" class="engine-pill">Mode: Local Heuristic Engine</div>
+        <p class="sidebar-note">Runs in browser &bull; Data saved locally</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open navigation">☰</button>
+          <div>
+            <h2 id="pageTitle" class="page-title">Dashboard</h2>
+            <p id="pageSubtitle" class="page-subtitle">Overview of your resume health, skills, and job applications</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="topDownloadPdfBtn" class="btn-secondary btn-sm">Download PDF Report</button>
+          <button type="button" id="themeToggleBtn" class="btn-theme" aria-pressed="false">
+            <span id="themeIcon" aria-hidden="true">🌙</span>
+            <span id="themeLabel">Dark Mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Alert / Error Banner -->
+      <div id="globalAlert" class="global-alert hidden" role="alert"></div>
+
+      <!-- Page Views -->
+      <main class="content-area">
+        <!-- 1. DASHBOARD -->
+        <section id="section-dashboard" class="view-section active" aria-label="Dashboard Overview">
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="kpi-label">Latest Resume Score</span>
+              <strong id="kpiResumeScore" class="kpi-value">--</strong>
+              <span id="kpiResumeMeta" class="kpi-meta">No resume analyzed yet</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">ATS Compatibility</span>
+              <strong id="kpiAtsScore" class="kpi-value">--</strong>
+              <span id="kpiAtsMeta" class="kpi-meta">Upload a PDF to calculate</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Skill Match Rate</span>
+              <strong id="kpiSkillMatch" class="kpi-value">--</strong>
+              <span id="kpiSkillMeta" class="kpi-meta">Technical &amp; soft skills</span>
+            </div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Tracked Applications</span>
+              <strong id="kpiJobCount" class="kpi-value">0</strong>
+              <span id="kpiHistoryCount" class="kpi-meta">0 saved analyses</span>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Quick Start &amp; Workflow</h3>
+                <button type="button" class="btn-primary btn-sm" data-goto="analyzer">Analyze Resume</button>
+              </div>
+              <p class="muted-text">Follow these steps to evaluate and optimize your resume for your target role:</p>
+              <ol class="workflow-list">
+                <li><strong>Upload PDF Resume:</strong> Drag and drop or browse your text-based PDF in <em>Resume Analyzer</em>.</li>
+                <li><strong>Review ATS &amp; Skills:</strong> Inspect your 0–100 ATS score, technical/soft skill gaps, and role fit.</li>
+                <li><strong>Improve &amp; Rewrite:</strong> Fix grammar issues, rewrite weak bullets, and practice tailored interview questions.</li>
+                <li><strong>Export &amp; Track:</strong> Download a professional PDF report and track job applications in <em>Job Tracker</em>.</li>
+              </ol>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Score Snapshot Chart</h3>
+                <span id="chartStatusTag" class="badge badge-blue">Awaiting Analysis</span>
+              </div>
+              <div id="dashboardChartBars" class="chart-bars">
+                <p class="empty-note">Run an analysis to visualize your score breakdown across categories.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Analysis Activity</h3>
+              <button type="button" class="btn-link" data-goto="history">View All History</button>
+            </div>
+            <div id="dashboardRecentList" class="history-list"></div>
+          </div>
+        </section>
+
+        <!-- 2. RESUME ANALYZER -->
+        <section id="section-analyzer" class="view-section" aria-label="Resume Analyzer">
+          <div class="input-grid">
+            <!-- PDF Upload Card -->
+            <div class="card">
+              <div class="card-header">
+                <h3>1. Upload Resume (PDF)</h3>
+                <span class="badge badge-purple">Max 10 MB</span>
+              </div>
+
+              <label for="resumeInput" id="dropZone" class="upload-zone">
+                <input type="file" id="resumeInput" accept=".pdf,application/pdf" hidden />
+                <div class="upload-icon" aria-hidden="true">📄</div>
+                <p class="upload-title">Click to choose a PDF file or drag and drop</p>
+                <p class="upload-hint">Supports text-based PDF resumes (.pdf only)</p>
+              </label>
+
+              <!-- Upload / Extraction Progress -->
+              <div id="uploadProgressWrap" class="upload-progress hidden">
+                <div class="metric-label-row">
+                  <span id="uploadProgressLabel">Reading PDF...</span>
+                  <strong id="uploadProgressPct">0%</strong>
+                </div>
+                <div class="progress-track">
+                  <div id="uploadProgressBar" class="progress-fill"></div>
+                </div>
+              </div>
+
+              <!-- Uploaded File Card with Replace & Remove -->
+              <div id="fileStatus" class="file-status hidden" aria-live="polite">
+                <div class="file-info">
+                  <span class="file-badge">PDF</span>
+                  <div class="min-w-0">
+                    <p id="fileName" class="file-name">resume.pdf</p>
+                    <p id="fileMeta" class="file-meta">0 KB</p>
+                  </div>
+                </div>
+                <div class="file-actions">
+                  <button type="button" id="replaceFileBtn" class="btn-secondary btn-xs">Replace</button>
+                  <button type="button" id="removeFileBtn" class="btn-danger-text">Remove</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Job Description Card -->
+            <div class="card">
+              <div class="card-header">
+                <h3>2. Target Job Description</h3>
+                <button type="button" id="sampleJdBtn" class="btn-link">Load Sample JD</button>
+              </div>
+              <textarea
+                id="jobDescription"
+                rows="9"
+                placeholder="Paste the job description here (required skills, responsibilities, experience)..."
+              ></textarea>
+              <div class="textarea-footer">
+                <span id="jdWordCount">0 words</span>
+                <button type="button" id="clearJdBtn" class="btn-text">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" id="analyzeBtn" class="btn-primary">
+              <span id="analyzeBtnSpinner" class="spinner hidden" aria-hidden="true"></span>
+              <span id="analyzeBtnText">Analyze Resume</span>
+            </button>
+          </div>
+
+          <!-- Analyzer Quick Summary Dashboard -->
+          <div id="resultsDashboard" class="dashboard hidden">
+            <div class="card summary-banner">
+              <div class="summary-banner-left">
+                <h3>Analysis Complete</h3>
+                <p id="dashboardSubtitle" class="muted-text"></p>
+              </div>
+              <div class="summary-banner-actions">
+                <button type="button" id="downloadPdfBtn" class="btn-primary btn-sm">Download Report (PDF)</button>
+                <button type="button" class="btn-secondary btn-sm" data-goto="ats">View Full ATS Score</button>
+                <button type="button" id="resetBtn" class="btn-secondary btn-sm">Reset</button>
+              </div>
+            </div>
+
+            <div class="overview-grid">
+              <div class="card score-card">
+                <h3>Overall Resume Score</h3>
+                <div class="gauge-wrapper">
+                  <svg class="score-gauge" viewBox="0 0 140 140" aria-hidden="true">
+                    <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+                    <circle id="scoreCircle" class="gauge-progress" cx="70" cy="70" r="58"></circle>
+                  </svg>
+                  <div class="gauge-center">
+                    <span id="overallScore" class="score-number">0</span>
+                    <span class="score-max">/ 100</span>
+                  </div>
+                </div>
+                <p id="scoreRating" class="score-rating">Pending</p>
+                <p id="scoreSummary" class="score-summary"></p>
+              </div>
+
+              <div class="card metrics-card">
+                <h3>Performance Breakdown</h3>
+                <div class="metric-list">
+                  <div class="metric-item">
+                    <div class="metric-label-row">
+                      <span>Skills Match</span>
+                      <strong id="skillPctText">0%</strong>
+                    </div>
+                    <div class="progress-track"><div id="skillPctBar" class="progress-fill"></div></div>
+                  </div>
+                  <div class="metric-item">
+                    <div class="metric-label-row">
+                      <span>Keyword Relevance</span>
+                      <strong id="keywordPctText">0%</strong>
+                    </div>
+                    <div class="progress-track"><div id="keywordPctBar" class="progress-fill"></div></div>
+                  </div>
+                  <div class="metric-item">
+                    <div class="metric-label-row">
+                      <span>Resume Structure &amp; Sections</span>
+                      <strong id="structurePctText">0%</strong>
+                    </div>
+                    <div class="progress-track"><div id="structurePctBar" class="progress-fill"></div></div>
+                  </div>
+                  <div class="metric-item">
+                    <div class="metric-label-row">
+                      <span>Impact &amp; Quantified Results</span>
+                      <strong id="impactPctText">0%</strong>
+                    </div>
+                    <div class="progress-track"><div id="impactPctBar" class="progress-fill"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Resume Completeness Checklist</h3>
+                  <p class="muted-text">Essential resume sections and ATS readiness checks</p>
+                </div>
+                <span id="checklistSummary" class="badge badge-blue">0 / 9</span>
+              </div>
+              <ul id="completenessChecklist" class="checklist-grid"></ul>
+            </div>
+
+            <div class="three-col-grid">
+              <div class="card feedback-card">
+                <h3 class="heading-strength">Strengths</h3>
+                <ul id="strengthsList" class="feedback-list"></ul>
+              </div>
+              <div class="card feedback-card">
+                <h3 class="heading-weakness">Weaknesses</h3>
+                <ul id="weaknessesList" class="feedback-list"></ul>
+              </div>
+              <div class="card feedback-card">
+                <h3 class="heading-suggestion">Suggestions to Improve</h3>
+                <ul id="suggestionsList" class="feedback-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ATS SCORE -->
+        <section id="section-ats" class="view-section" aria-label="ATS Resume Score">
+          <div id="atsEmptyState" class="card empty-state-card">
+            <h3>No Resume Analyzed Yet</h3>
+            <p class="muted-text">Upload your PDF resume and paste a job description in Resume Analyzer to inspect your ATS score.</p>
+            <button type="button" class="btn-primary btn-sm" data-goto="analyzer">Go to Resume Analyzer</button>
+          </div>
+
+          <div id="atsContent" class="section-stack hidden">
+            <div class="overview-grid">
+              <div class="card score-card">
+                <h3>ATS Resume Score</h3>
+                <div class="gauge-wrapper">
+                  <svg class="score-gauge" viewBox="0 0 140 140" aria-hidden="true">
+                    <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+                    <circle id="atsGaugeCircle" class="gauge-progress" cx="70" cy="70" r="58"></circle>
+                  </svg>
+                  <div class="gauge-center">
+                    <span id="atsScoreBig" class="score-number">0</span>
+                    <span class="score-max">/ 100</span>
+                  </div>
+                </div>
+                <span id="atsStatusBadge" class="badge badge-blue">Pending</span>
+                <p id="atsVerdictText" class="score-summary mt-sm"></p>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>ATS Score Categories</h3>
+                  <strong id="atsScoreText" class="ats-score-value">0%</strong>
+                </div>
+                <div class="progress-track progress-track-lg mb-md">
+                  <div id="atsScoreBar" class="progress-fill"></div>
+                </div>
+                <div id="atsCategoryList" class="metric-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Actionable Suggestions to Boost ATS Score</h3>
+                <button type="button" id="atsDownloadPdfBtn" class="btn-secondary btn-sm">Download PDF Report</button>
+              </div>
+              <ul id="atsSuggestionsList" class="feedback-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. SKILLS ANALYSIS -->
+        <section id="section-skills" class="view-section" aria-label="Skills Analysis">
+          <div id="skillsEmptyState" class="card empty-state-card">
+            <h3>Skills Analysis Waiting for Resume</h3>
+            <p class="muted-text">Analyze a PDF resume against a job description to see technical and soft skills breakdown.</p>
+            <button type="button" class="btn-primary btn-sm" data-goto="analyzer">Analyze Resume Now</button>
+          </div>
+
+          <div id="skillsContent" class="section-stack hidden">
+            <div class="card">
+              <div class="ats-header">
+                <div>
+                  <h3>Overall Skill Match Percentage</h3>
+                  <p class="muted-text">Combined match across Technical and Soft skills required by the job description</p>
+                </div>
+                <strong id="skillsOverviewPct" class="ats-score-value">0%</strong>
+              </div>
+              <div class="progress-track progress-track-lg">
+                <div id="skillsOverviewBar" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Technical Skills — Matching</h3>
+                  <span id="techMatchCount" class="count-pill count-green">0</span>
+                </div>
+                <div id="techMatchList" class="skills-container"></div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <h3>Technical Skills — Missing</h3>
+                  <span id="techMissCount" class="count-pill count-red">0</span>
+                </div>
+                <div id="techMissList" class="skills-container"></div>
+              </div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="card">
+                <div class="card-header">
+                  <h3>Soft Skills — Matching</h3>
+                  <span id="softMatchCount" class="count-pill count-green">0</span>
+                </div>
+                <div id="softMatchList" class="skills-container"></div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <h3>Soft Skills — Missing</h3>
+                  <span id="softMissCount" class="count-pill count-red">0</span>
+                </div>
+                <div id="softMissList" class="skills-container"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>All Skills Detected in Your Resume</h3>
+                <span id="allDetectedCount" class="badge badge-purple">0</span>
+              </div>
+              <div id="allDetectedSkillsList" class="skills-container"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. JOB RECOMMENDATIONS -->
+        <section id="section-jobs" class="view-section" aria-label="Job Role Recommendations">
+          <div id="jobsEmptyState" class="card empty-state-card">
+            <h3>Upload a Resume for Job Role Recommendations</h3>
+            <p class="muted-text">We evaluate your resume skills against 7 in-demand career roles (Data Analyst, Software Developer, Business Analyst, Web Developer, Python Developer, Data Engineer, UI/UX Designer).</p>
+            <button type="button" class="btn-primary btn-sm" data-goto="analyzer">Upload &amp; Analyze Resume</button>
+          </div>
+          <div id="jobsContent" class="role-grid hidden"></div>
+        </section>
+
+        <!-- 6. AI RESUME REWRITER & IMPROVEMENT -->
+        <section id="section-rewriter" class="view-section" aria-label="AI Resume Rewriter and Improvement">
+          <!-- Resume Improvement Diagnostics -->
+          <div class="card mb-md">
+            <div class="card-header">
+              <div>
+                <h3>Resume Grammar, Weak Sentences &amp; Missing Sections</h3>
+                <p class="muted-text">Automated local audit of your uploaded PDF resume text</p>
+              </div>
+              <span id="auditModeBadge" class="badge badge-blue">Local Heuristic Audit</span>
+            </div>
+            <div id="resumeAuditContainer" class="three-col-grid">
+              <div class="subcard">
+                <h4>Grammar &amp; Spelling Checks</h4>
+                <ul id="grammarIssuesList" class="feedback-list"></ul>
+              </div>
+              <div class="subcard">
+                <h4>Weak Sentences Detected</h4>
+                <ul id="weakSentencesList" class="feedback-list"></ul>
+              </div>
+              <div class="subcard">
+                <h4>Missing Sections &amp; Bullet Tips</h4>
+                <ul id="bulletTipsList" class="feedback-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rewriter Tool -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Resume Description &amp; Objective Rewriter</h3>
+                <p class="muted-text">Transform weak statements into impact-driven resume bullets (rule-based templates or optional API in Settings)</p>
+              </div>
+              <button type="button" id="loadWeakSampleBtn" class="btn-link">Load Weak Sample</button>
+            </div>
+
+            <div class="rewriter-controls">
+              <div class="form-group">
+                <label for="rewriteType">Content Type</label>
+                <select id="rewriteType">
+                  <option value="bullet">Weak Resume Description / Bullet Point</option>
+                  <option value="project">Project Description</option>
+                  <option value="objective">Career Objective / Summary</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="rewriteRole">Target Role (Optional)</label>
+                <input type="text" id="rewriteRole" placeholder="e.g., Web Developer, Data Analyst" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="rewriteInput">Your Original Resume Text</label>
+              <textarea id="rewriteInput" rows="4" placeholder="e.g., I was responsible for making a website for college project and worked on database stuff."></textarea>
+            </div>
+
+            <div class="action-bar-left">
+              <button type="button" id="rewriteBtn" class="btn-primary btn-sm">
+                <span id="rewriteSpinner" class="spinner hidden" aria-hidden="true"></span>
+                <span id="rewriteBtnText">Rewrite Professionally</span>
+              </button>
+              <button type="button" id="useWeakFromResumeBtn" class="btn-secondary btn-sm">Pull Weak Line from Resume</button>
+            </div>
+
+            <div id="rewriteResults" class="rewrite-results hidden"></div>
+          </div>
+        </section>
+
+        <!-- 7. INTERVIEW PREPARATION -->
+        <section id="section-interview" class="view-section" aria-label="Interview Preparation">
+          <div class="card mb-md">
+            <div class="card-header">
+              <div>
+                <h3>Skill-Based Interview Preparation</h3>
+                <p id="interviewSubtitle" class="muted-text">Practice technical and HR questions tailored to your resume skills</p>
+              </div>
+              <div class="filter-pills">
+                <button type="button" class="pill-btn active" data-diff="all">All Levels</button>
+                <button type="button" class="pill-btn" data-diff="beginner">Beginner</button>
+                <button type="button" class="pill-btn" data-diff="advanced">Advanced</button>
+              </div>
+            </div>
+            <div class="filter-pills mt-sm">
+              <button type="button" class="pill-btn active" data-qtype="all">Technical &amp; HR</button>
+              <button type="button" class="pill-btn" data-qtype="technical">Technical Only</button>
+              <button type="button" class="pill-btn" data-qtype="hr">HR / Behavioral Only</button>
+            </div>
+          </div>
+
+          <div id="interviewQuestionsList" class="section-stack"></div>
+        </section>
+
+        <!-- 8. RESUME COMPARISON -->
+        <section id="section-comparison" class="view-section" aria-label="Resume Comparison">
+          <div class="card mb-md">
+            <div class="card-header">
+              <div>
+                <h3>Compare Two Resume Versions</h3>
+                <p class="muted-text">Upload two PDF resumes to compare ATS scores, added skills, and missing keywords</p>
+              </div>
+              <button type="button" id="useCurrentAsABtn" class="btn-link">Use Current Resume as Version A</button>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="subcard">
+                <h4>Resume Version A (Baseline)</h4>
+                <input type="file" id="compareInputA" accept=".pdf,application/pdf" class="file-input-inline" />
+                <p id="compareFileNameA" class="muted-text mt-sm">No file selected</p>
+              </div>
+              <div class="subcard">
+                <h4>Resume Version B (Updated)</h4>
+                <input type="file" id="compareInputB" accept=".pdf,application/pdf" class="file-input-inline" />
+                <p id="compareFileNameB" class="muted-text mt-sm">No file selected</p>
+              </div>
+            </div>
+
+            <div class="form-group mt-md">
+              <label for="compareJdInput">Target Job Description (Optional — defaults to main Job Description)</label>
+              <textarea id="compareJdInput" rows="3" placeholder="Paste job description for comparison (leave blank to use the main Analyzer job description)..."></textarea>
+            </div>
+
+            <div class="action-bar-left">
+              <button type="button" id="compareBtn" class="btn-primary btn-sm">Compare Resumes</button>
+            </div>
+          </div>
+
+          <div id="comparisonResults" class="section-stack hidden"></div>
+        </section>
+
+        <!-- 9. JOB TRACKER -->
+        <section id="section-tracker" class="view-section" aria-label="Job Application Tracker">
+          <div class="kpi-grid mb-md">
+            <div class="card kpi-card"><span class="kpi-label">Applied</span><strong id="statApplied" class="kpi-value">0</strong></div>
+            <div class="card kpi-card"><span class="kpi-label">Interview</span><strong id="statInterview" class="kpi-value">0</strong></div>
+            <div class="card kpi-card"><span class="kpi-label">Selected</span><strong id="statSelected" class="kpi-value">0</strong></div>
+            <div class="card kpi-card"><span class="kpi-label">Rejected</span><strong id="statRejected" class="kpi-value">0</strong></div>
+          </div>
+
+          <div class="card mb-md">
+            <div class="card-header">
+              <h3>Add New Job Application</h3>
+            </div>
+            <form id="jobTrackerForm" class="tracker-form">
+              <div class="form-group">
+                <label for="trackerCompany">Company Name</label>
+                <input type="text" id="trackerCompany" required placeholder="e.g., Google, Infosys, Zoho" />
+              </div>
+              <div class="form-group">
+                <label for="trackerRole">Job Role</label>
+                <input type="text" id="trackerRole" required placeholder="e.g., Software Developer" />
+              </div>
+              <div class="form-group">
+                <label for="trackerStatus">Application Status</label>
+                <select id="trackerStatus">
+                  <option value="Applied">Applied</option>
+                  <option value="Interview">Interview</option>
+                  <option value="Selected">Selected</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+              <div class="form-group tracker-submit-wrap">
+                <button type="submit" class="btn-primary btn-sm">Add Application</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Application History</h3>
+              <select id="trackerFilter" aria-label="Filter applications by status" class="select-sm">
+                <option value="ALL">All Statuses</option>
+                <option value="Applied">Applied</option>
+                <option value="Interview">Interview</option>
+                <option value="Selected">Selected</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div id="trackerList" class="tracker-list"></div>
+          </div>
+        </section>
+
+        <!-- 10. ANALYSIS HISTORY -->
+        <section id="section-history" class="view-section" aria-label="Analysis History">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Saved Analysis History</h3>
+                <p class="muted-text">All past resume analyses stored in your browser's localStorage</p>
+              </div>
+              <button type="button" id="clearHistoryBtn" class="btn-danger-text hidden">Clear All History</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
+        </section>
+
+        <!-- 11. SETTINGS -->
+        <section id="section-settings" class="view-section" aria-label="Settings">
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>Appearance &amp; Preferences</h3>
+              <p class="muted-text mt-sm mb-md">Customize how the application looks. Saved automatically in localStorage.</p>
+              <div class="setting-row">
+                <div>
+                  <strong>Color Theme</strong>
+                  <p class="muted-text">Switch between crisp Light and modern Dark themes</p>
+                </div>
+                <button type="button" id="settingsThemeBtn" class="btn-secondary btn-sm">Toggle Theme</button>
+              </div>
+              <div class="setting-row mt-md">
+                <div>
+                  <strong>Clear Local Storage Data</strong>
+                  <p class="muted-text">Remove saved analysis history, job tracker entries, and API key</p>
+                </div>
+                <button type="button" id="clearAllDataBtn" class="btn-danger-text">Reset All Data</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Optional Real AI API Configuration</h3>
+              <p class="muted-text mt-sm">
+                By default, this project uses a <strong>100% honest Local Heuristic Engine</strong> (rule-based NLP, keyword matching, grammar checks, and rewrite templates) with zero backend or API cost.
+              </p>
+              <div class="info-box mt-sm">
+                <strong>Important Security Note:</strong> Real LLM APIs (like OpenAI or Gemini) require a secret API key. Never hardcode secret keys inside frontend JavaScript files. In production, route requests through a backend server. For local personal testing only, you may optionally enter your own OpenAI-compatible key below (stored only in your browser's <code>localStorage</code>).
+              </div>
+              <div class="form-group mt-md">
+                <label for="apiEndpointInput">OpenAI-Compatible Chat Completions Endpoint</label>
+                <input type="url" id="apiEndpointInput" placeholder="https://api.openai.com/v1/chat/completions" />
+              </div>
+              <div class="form-group mt-sm">
+                <label for="apiModelInput">Model Name</label>
+                <input type="text" id="apiModelInput" placeholder="gpt-4o-mini" />
+              </div>
+              <div class="form-group mt-sm">
+                <label for="apiKeyInput">Your Personal API Key (Stored Locally Only)</label>
+                <input type="password" id="apiKeyInput" placeholder="Leave empty to use Local Heuristic Engine" />
+              </div>
+              <div class="action-bar-left mt-md">
+                <button type="button" id="saveApiSettingsBtn" class="btn-primary btn-sm">Save API Settings</button>
+                <button type="button" id="clearApiSettingsBtn" class="btn-secondary btn-sm">Disconnect API</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
